@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# 运行时数据（可重新生成）
+chroma_db/
+data/
+chat_history/
+file_history.json
+
+# IDE / 工具
+.idea/
+.vscode/
+.claude/
+*.tmp.*
+*.swp
+*.swo
+
+# 系统文件
+.DS_Store
+Thumbs.db
