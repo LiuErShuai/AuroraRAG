@@ -1,0 +1,18 @@
+# ==================== UI ====================
+streamlit
+
+# ==================== LangChain 核心 ====================
+langchain
+langchain-core
+langchain-openai
+
+# ==================== LangChain 扩展 ====================
+langchain-community
+langchain-chroma
+langchain-classic
+langchain-text-splitters
+
+# ==================== 向量数据库 & 文档处理 ====================
+chromadb
+pypdf
+tiktoken

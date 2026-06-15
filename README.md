@@ -56,6 +56,7 @@
 | **多会话** | 💬 | 新建 / 切换 / 删除对话，左侧栏管理历史会话 |
 | **聊天持久化** | 📝 | 自动保存到 `chat_history/`，重启不丢失 |
 | **自适应气泡** | 🫧 | 用户消息气泡宽度自适应内容，短问紧凑，长问换行 |
+| **流式输出** | ⚡ | LLM 回答逐 token 实时打字输出，无需等待完整生成 |
 
 ### ⚙️ 架构设计
 
@@ -105,7 +106,7 @@
 ## 📁 项目结构
 
 ```
-rag_project/
+AuroraRAG/
 │
 ├── 📄 README.md                ← 你正在看的文件
 │
@@ -119,15 +120,14 @@ rag_project/
 │   ├── knowledge_base.py       # KnowledgeBase 类（加载/去重/切块/向量化）
 │   └── rag_service.py          # RagService 类（检索/Prompt/LLM/LCEL链/会话）
 │
-├── 📂 data/                    # 上传文件副本（按原名保存）
+├── 📂 data/                    # 知识库源文件（~80 篇企业文档）
+│   ├── TXT (46)                # 企业制度/产品/技术/战略...
+│   ├── CSV (27)                # 员工/销售/运维/市场...
+│   └── JSON (27)               # 配置/对标/评估/调查...
 ├── 🗄️ chroma_db/               # ChromaDB 持久化向量数据
 ├── 💾 chat_history/            # 聊天历史 JSON（chat_{session_id}.json）
 ├── 📝 file_history.json        # MD5 文件去重记录
-│
-└── 🧪 test_docs/               # 100 个测试文档
-    ├── TXT (46)                # 企业制度/产品/技术/战略...
-    ├── CSV (27)                # 员工/销售/运维/市场...
-    └── JSON (27)               # 配置/对标/评估/调查...
+├── 📦 requirements.txt         # 项目依赖清单
 ```
 
 ---
@@ -137,12 +137,11 @@ rag_project/
 ### 第一步：安装依赖
 
 ```bash
-pip install streamlit langchain langchain-core langchain-openai \
-    langchain-community langchain-chroma langchain-classic \
-    langchain-text-splitters chromadb pypdf tiktoken
+# 推荐：一键安装
+pip install -r requirements.txt
 ```
 
-> ✅ 项目已有虚拟环境 `.venv/`，可直接使用。
+> ✅ 项目已有虚拟环境 `.venv/`，可直接激活使用。
 
 ### 第二步：配置环境变量
 
@@ -170,7 +169,7 @@ streamlit run app_qa.py
 
 ### 第四步：开始使用
 
-1. 打开 `app_file_uploader.py` → 选择 `test_docs/` 中的文档 → 点击「🚀 开始入库」
+1. 打开 `app_file_uploader.py` → 选择 `data/` 中的文档 → 点击「🚀 开始入库」
 2. 打开 `app_qa.py` → 在聊天框输入问题（如"试用期多久？"）→ 获得 AI 回答
 3. 点击推荐问题可快速体验
 
@@ -216,7 +215,7 @@ Format Docs → 拼接上下文
 Prompt (系统提示 + 知识库内容 + 用户问题)
    │
    ▼
-ChatOpenAI (DeepSeek deepseek-chat)
+ChatOpenAI (DeepSeek deepseek-chat) → 流式逐 token 输出 ⚡
    │
    ▼
 自然语言回答 + 📖 参考来源
@@ -236,9 +235,9 @@ ChatOpenAI (DeepSeek deepseek-chat)
 
 ---
 
-## 🧪 测试文档
+## 🧪 知识库文档
 
-`test_docs/` 包含 **100 篇**覆盖企业全维度的测试文档：
+`data/` 包含 **~80 篇**覆盖企业全维度的知识库文档：
 
 | 领域 | 数量 | 示例 |
 |------|:---:|------|
@@ -269,7 +268,7 @@ ChatOpenAI (DeepSeek deepseek-chat)
 
 | 指标 | 数值 |
 |------|------|
-| 测试文档数 | 100 篇 |
+| 知识库文档数 | ~80 篇 |
 | 入库文档块 | ~800+ chunks |
 | 支持格式 | PDF / TXT / CSV / JSON |
 | Embedding 维度 | 1024 (BAAI/bge-large-zh-v1.5) |
@@ -293,7 +292,7 @@ ChatOpenAI (DeepSeek deepseek-chat)
 - [ ] Rerank 重排序（提升检索精度）
 - [ ] 混合检索 (BM25 + 向量)
 - [ ] 多轮对话上下文记忆
-- [ ] 流式输出 (Streaming)
+- [x] 流式输出 (Streaming)
 - [ ] RAGAS 自动化评估
 
 ---

@@ -2,7 +2,7 @@ import json
 import os
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Generator
 
 from langchain_classic.chains.combine_documents.stuff import (
     create_stuff_documents_chain,
@@ -123,6 +123,41 @@ class RagService:
             return {"answer": result["answer"], "sources": sources}
         except Exception as e:
             return {"answer": f"❌ RAG 问答出错: {str(e)}", "sources": []}
+
+    def ask_stream(self, question: str) -> Generator[str, None, None]:
+        """
+        流式问答生成器，逐 token yield 答案文本片段
+        先检索相关文档，再将上下文拼接后流式调用 LLM
+        调用后可通过 _last_stream_sources 获取来源列表
+        """
+        self._last_stream_sources: list[str] = []
+        try:
+            # 1. 检索相关文档
+            docs: list = self.retriever.invoke(question)
+
+            # 2. 收集来源
+            for doc in docs:
+                src = doc.metadata.get("source", "未知来源")
+                if src not in self._last_stream_sources:
+                    self._last_stream_sources.append(src)
+
+            # 3. 构建上下文文本
+            context = "\n\n".join(
+                f"[来源: {doc.metadata.get('source', '未知')}]\n{doc.page_content}"
+                for doc in docs
+            )
+
+            # 4. 构建 Prompt
+            prompt_value = self.prompt.invoke(
+                {"context": context, "input": question}
+            )
+
+            # 5. 流式调用 LLM
+            for chunk in self.llm.stream(prompt_value):
+                if chunk.content:
+                    yield chunk.content
+        except Exception as e:
+            yield f"❌ 流式问答出错: {str(e)}"
 
     # ==================== 聊天历史管理 ====================
 

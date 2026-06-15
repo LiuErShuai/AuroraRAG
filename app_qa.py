@@ -385,21 +385,6 @@ if not has_messages:
     for sug in suggestions:
         if st.button(sug, key=f"sug_{hash(sug)}"):
             st.session_state["messages"].append({"role": "user", "content": sug})
-            with st.spinner("思考中..."):
-                try:
-                    result = rag.ask_with_sources(sug)
-                    answer = result["answer"]
-                    sources = result.get("sources", [])
-                except Exception as e:
-                    answer = f"出错了: {e}"
-                    sources = []
-            st.session_state["messages"].append(
-                {"role": "assistant", "content": answer, "sources": sources}
-            )
-            RagService.save_chat_history(
-                st.session_state["messages"],
-                st.session_state["chat_file_path"],
-            )
             st.rerun()
     st.markdown("</div>", unsafe_allow_html=True)
 
@@ -427,30 +412,28 @@ else:
 
     st.markdown("</div>", unsafe_allow_html=True)
 
+# ==================== 流式响应处理 ====================
+# 如果最后一条消息是用户消息（尚未得到回复），则流式生成 AI 回答
+if has_messages and st.session_state["messages"][-1]["role"] == "user":
+    with st.chat_message("assistant", avatar="⚡"):
+        answer = st.write_stream(rag.ask_stream(st.session_state["messages"][-1]["content"]))
+        sources = getattr(rag, "_last_stream_sources", [])
+    st.session_state["messages"].append(
+        {"role": "assistant", "content": answer, "sources": sources}
+    )
+    RagService.save_chat_history(
+        st.session_state["messages"],
+        st.session_state["chat_file_path"],
+    )
+    st.rerun()
+
 # ==================== 输入框 ====================
 
 user_input = st.chat_input("向知识库提问…")
 
 if user_input:
-    # 添加用户消息
+    # 添加用户消息，流式响应由上方 pending handler 处理
     st.session_state["messages"].append({"role": "user", "content": user_input})
-
-    # 调用 RAG
-    with st.spinner(""):
-        result = rag.ask_with_sources(user_input)
-        answer = result["answer"]
-        sources = result.get("sources", [])
-
-    # 保存回答（不含来源标签，来源单独展示）
-    st.session_state["messages"].append(
-        {"role": "assistant", "content": answer, "sources": sources}
-    )
-
-    # 持久化
-    RagService.save_chat_history(
-        st.session_state["messages"],
-        st.session_state["chat_file_path"],
-    )
     st.rerun()
 
 
